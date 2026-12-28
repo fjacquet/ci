@@ -16,17 +16,45 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: read
+    env:
+      COVERED: ${{ secrets.CODECOV_TOKEN != '' }}
     steps:
       - uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
         with: { egress-policy: audit }
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
+      - id: look
+        # Codecov needs the coverage of main itself: with a token, the tests run again.
+        if: env.COVERED != 'true'
+        uses: fjacquet/ci/actions/already-checked@v1 # nosemgrep: github-actions.security.third-party-action-not-pinned-to-commit-sha
       - uses: fjacquet/ci/actions/setup-go-cache@v1 # nosemgrep: github-actions.security.third-party-action-not-pinned-to-commit-sha
         with: { go-version: "${{ inputs.go-version }}" }
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v8.2.0 — for uvx semgrep/codecov in make targets
-      - run: make tools
+      # `make tools` compiles everything from source, goreleaser included, which only a release uses.
+      # Here: its other small tools, and the published golangci-lint of the version it names.
+      - name: Tools
+        run: |
+          make -n tools > "$RUNNER_TEMP/tools"
+          grep -vE 'goreleaser|golangci-lint' "$RUNNER_TEMP/tools" | bash -e
+      - name: golangci-lint
+        if: steps.look.outputs.already != 'true'
+        run: |
+          version=$(sed -nE 's|.*/cmd/golangci-lint@v([0-9.]+).*|\1|p' "$RUNNER_TEMP/tools")
+          name="golangci-lint-$version-linux-amd64"
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 --remote-name-all \
+            "https://github.com/golangci/golangci-lint/releases/download/v$version/{$name.tar.gz,golangci-lint-$version-checksums.txt}"
+          grep "  $name.tar.gz$" "golangci-lint-$version-checksums.txt" | sha256sum -c -
+          tar -xzf "$name.tar.gz"
+          install -m 755 "$name/golangci-lint" "$(go env GOPATH)/bin/"
       - run: make ci
+        if: steps.look.outputs.already != 'true'
+      # New vulnerabilities appear in unchanged code: this check always runs.
+      - run: make vuln
+        if: steps.look.outputs.already == 'true'
       - run: make sbom
+        if: steps.look.outputs.already != 'true'
       - run: make coverage-upload
+        if: steps.look.outputs.already != 'true'
         env:
           CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}

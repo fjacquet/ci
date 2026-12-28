@@ -21,20 +21,27 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+      - id: look
+        uses: ./actions/already-checked # zizmor: ignore[self-repository]
+      - if: steps.look.outputs.already != 'true'
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version: stable
           cache: false
       - name: actionlint
+        if: steps.look.outputs.already != 'true'
         run: |
           go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
           "$(go env GOPATH)/bin/actionlint" -color
-      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - if: steps.look.outputs.already != 'true'
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - name: zizmor
+        if: steps.look.outputs.already != 'true'
         run: uvx zizmor --format=github .
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: pinact check
+        if: steps.look.outputs.already != 'true'
         run: |
           go install github.com/suzuki-shunsuke/pinact/v4/cmd/pinact@v4.1.0
           # Exclude first-party fjacquet/* refs: they are intentionally ref-pinned to the
