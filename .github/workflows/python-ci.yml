@@ -23,16 +23,27 @@ jobs:
     defaults:
       run:
         working-directory: ${{ inputs.working-directory }}
+    env:
+      COVERED: ${{ secrets.CODECOV_TOKEN != '' }}
     steps:
       - uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
         with: { egress-policy: audit }
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { fetch-depth: 0, persist-credentials: false }
-      - uses: fjacquet/ci/actions/setup-uv@v1 # nosemgrep: github-actions.security.third-party-action-not-pinned-to-commit-sha
+      - id: look
+        # Codecov needs the coverage of main itself: with a token, the tests run again.
+        if: env.COVERED != 'true'
+        uses: fjacquet/ci/actions/already-checked@v1 # nosemgrep: github-actions.security.third-party-action-not-pinned-to-commit-sha
+      - if: steps.look.outputs.already != 'true'
+        uses: fjacquet/ci/actions/setup-uv@v1 # nosemgrep: github-actions.security.third-party-action-not-pinned-to-commit-sha
         with: { python-version: "${{ inputs.python-version }}" }
       - run: make install
+        if: steps.look.outputs.already != 'true'
       - run: make ci
+        if: steps.look.outputs.already != 'true'
       - run: make sbom
+        if: steps.look.outputs.already != 'true'
       - run: make coverage-upload
+        if: steps.look.outputs.already != 'true'
         env:
           CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}

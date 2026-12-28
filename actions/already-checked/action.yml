@@ -1,0 +1,33 @@
+name: already-checked
+description: >-
+  Say whether a push has exactly the content that a pull request already checked with success, in the
+  same workflow. Needs a checkout. Any doubt (no answer, no right to read, private repository) says no.
+inputs:
+  token:
+    description: Token used to read the past runs of the calling workflow
+    default: ${{ github.token }}
+outputs:
+  already:
+    description: "true when the same content already passed"
+    value: ${{ steps.look.outputs.already }}
+runs:
+  using: composite
+  steps:
+    - id: look
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+        WORKFLOW_REF: ${{ github.workflow_ref }}
+      run: |
+        already=false
+        if [ "$GITHUB_EVENT_NAME" = push ]; then
+          tree=$(git rev-parse 'HEAD^{tree}')
+          file=${WORKFLOW_REF%%@*}
+          # Trees, not commits: a squash or a rebase changes the commit, not the content.
+          if passed=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/${file##*/}/runs?event=pull_request&status=success&per_page=100" \
+            --jq '.workflow_runs[].head_commit.tree_id') && grep -qxF "$tree" <<<"$passed"; then
+            already=true
+          fi
+        fi
+        echo "already=$already" >> "$GITHUB_OUTPUT"
+        echo "Same content already checked by a pull request: $already"

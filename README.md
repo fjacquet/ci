@@ -31,6 +31,17 @@ Central repository of reusable GitHub Actions workflows and composite actions fo
 | npm-release | `.github/workflows/npm-release.yml` | npm publish to npmjs.org via trusted publishing (OIDC) + provenance + GitHub Release | `contents: write`, `id-token: write` | — |
 | docs-publish | `.github/workflows/docs-publish.yml` | MkDocs build + deploy to GitHub Pages (exports `SITE_FOOTER`, see [Docs sites: the version source link](#docs-sites-the-version-source-link)) | `contents: read` (build job), `pages: write`, `id-token: write` (deploy job) | — |
 
+### No second run after a merge
+
+`go-ci`, `python-ci` and `web-ci` skip their checks on a push whose content (Git tree) already passed
+in a pull request of the same workflow. The [`already-checked`](actions/already-checked/action.yml)
+action decides, and any doubt runs everything. Two exceptions:
+
+- `make vuln` always runs in `go-ci`: new vulnerabilities appear in unchanged code.
+- With a `CODECOV_TOKEN`, everything runs again, because Codecov needs the coverage of `main` itself.
+
+A repo that checks more on `main` than in its pull requests must not use the action.
+
 ## Consumer requirements
 
 ### Go repos
@@ -41,6 +52,8 @@ Must expose the canonical Makefile target set from [`templates/Makefile.go`](tem
 The Python `vuln` target runs the `osv-scanner` binary (`brew install osv-scanner` locally; `python-security` installs a pinned, checksum-verified copy) and fails on findings. Waive in `osv-scanner.toml` with `ignoreUntil`.
 
 The `tools` target installs `golangci-lint`, `govulncheck`, and `goreleaser` via `go install`.
+`go-ci` reads that list, but downloads the published `golangci-lint` of the version it names and leaves
+`goreleaser` to `go-release`: compiling both took half of a build.
 
 Copy the four caller workflows from [`templates/workflows/`](templates/workflows/) into the
 consumer's `.github/workflows/` — `ci.yml`, `security.yml`, `release.yml`, `docs.yml`. They are

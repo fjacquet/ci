@@ -35,18 +35,26 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - id: look
+        uses: fjacquet/ci/actions/already-checked@v1 # nosemgrep: github-actions.security.third-party-action-not-pinned-to-commit-sha
+      - if: steps.look.outputs.already != 'true'
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ inputs.node-version }}
           cache: ${{ inputs.package-manager }}
           cache-dependency-path: ${{ inputs.working-directory }}/package-lock.json
       - name: Install
+        if: steps.look.outputs.already != 'true'
         run: $PKG_MGR ci
       - name: Typecheck
+        if: steps.look.outputs.already != 'true'
         run: $PKG_MGR run typecheck
       - name: Lint
+        if: steps.look.outputs.already != 'true'
         run: $PKG_MGR run lint
       - name: Test
+        if: steps.look.outputs.already != 'true'
         run: $PKG_MGR run test:run
       - name: Build
+        if: steps.look.outputs.already != 'true'
         run: $PKG_MGR run build
