@@ -28,6 +28,7 @@ Central repository of reusable GitHub Actions workflows and composite actions fo
 | web-ci | `.github/workflows/web-ci.yml` | Node.js typecheck, lint, test, build | `contents: read` | — |
 | web-deploy | `.github/workflows/web-deploy.yml` | Node.js build + deploy to GitHub Pages (`build-script` selects the npm script) | `contents: read` (build job), `pages: write`, `id-token: write` (deploy job) | — |
 | web-security | `.github/workflows/web-security.yml` | CodeQL SAST + OSV scan + SBOM for JS/TS | `contents: read`, `security-events: write`, `actions: read` | — |
+| repo-security | `.github/workflows/repo-security.yml` | OSV scan + gitleaks on the current tree, no Makefile needed (labs, IaC, images, scripts) | `contents: read` | — |
 | npm-release | `.github/workflows/npm-release.yml` | npm publish to npmjs.org via trusted publishing (OIDC) + provenance + GitHub Release | `contents: write`, `id-token: write` | — |
 | docs-publish | `.github/workflows/docs-publish.yml` | MkDocs build + deploy to GitHub Pages (exports `SITE_FOOTER`, see [Docs sites: the version source link](#docs-sites-the-version-source-link)) | `contents: read` (build job), `pages: write`, `id-token: write` (deploy job) | — |
 
