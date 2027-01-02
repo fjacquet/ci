@@ -128,7 +128,7 @@ All recorded as **full commit SHAs** with a `# vX.Y.Z` trailing comment.
 
 Extracted only where used by **more than one** reusable workflow:
 
-- **`setup-go-cache`** — `setup-go` + module/build cache (go-ci, go-release).
+- **`setup-go-cache`** — `setup-go` with the newest stable Go + module/build cache (go-ci, go-release).
 - **`setup-uv`** — `setup-uv` + Python + cache (python-ci, python-release, docs-publish).
 - **`mkdocs-publish`** — build mkdocs-material → Pages artifact → deploy
   (identical for Go and Python docs).
@@ -150,8 +150,6 @@ permissions:
 jobs:
   ci:
     uses: fjacquet/ci/.github/workflows/go-ci.yml@v1
-    with:
-      go-version: "1.23"
 ```
 
 ```yaml

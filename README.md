@@ -52,6 +52,9 @@ Must expose the canonical Makefile target set from [`templates/Makefile.go`](tem
 
 The Python `vuln` target runs the `osv-scanner` binary (`brew install osv-scanner` locally; `python-security` installs a pinned, checksum-verified copy) and fails on findings. Waive in `osv-scanner.toml` with `ignoreUntil`.
 
+`go-ci` and `go-release` use the newest stable Go, never older than the `go` line of `go.mod`, which is the
+oldest version that the repo supports. To hold one back, pass `go-version` to `go-ci`, for example `"1.27"`.
+
 The `tools` target installs `golangci-lint`, `govulncheck`, and `goreleaser` via `go install`.
 `go-ci` reads that list, but downloads the published `golangci-lint` of the version it names and leaves
 `goreleaser` to `go-release`: compiling both took half of a build.
